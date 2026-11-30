@@ -237,7 +237,7 @@
   const app = document.getElementById("app");
 
   const DATES = [];
-  for (let d = new Date(Date.UTC(2026, 10, 12)); d <= new Date(Date.UTC(2026, 10, 30)); d.setUTCDate(d.getUTCDate() + 1)) {
+  for (let d = new Date(Date.UTC(2026, 10, 12)); d <= new Date(Date.UTC(2026, 10, 28)); d.setUTCDate(d.getUTCDate() + 1)) {
     DATES.push(d.toISOString().slice(0, 10));
   }
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -258,7 +258,7 @@
   const today = todayRiyadh();
   let tab = new URLSearchParams(location.search).get("tab") || "teams";
   if (tab === "roster") tab = "numbers";
-  const ui = { tab: tab, day: DATES.includes(today) ? today : "default", numbersDay: DATES.includes(today) ? today : DATES[0], swapping: null };
+  const ui = { tab: tab, day: DATES.includes(today) ? today : "default", numbersDay: DATES.includes(today) ? today : (today > DATES[DATES.length - 1] ? DATES[DATES.length - 1] : DATES[0]), swapping: null };
   let saveTimer = null, dirty = false, statusText = "", statusCls = "";
 
   function clampCount(n) {
@@ -713,7 +713,7 @@
     const isDef = day === "default";
     const overrides = isDef ? 0 : Object.keys(data.days[day] || {}).length;
     const bar = isDef
-      ? `<div class="bar"><div class="grow">The default team for each session, used on every day from 12 to 30 Nov unless a day is changed.</div></div>`
+      ? `<div class="bar"><div class="grow">The default team for each session, used on every day from 12 to 28 Nov unless a day is changed.</div></div>`
       : `<div class="bar"><div class="grow"><b style="color:#fff">${dow(day)} ${Number(day.slice(8))} Nov</b> · ${overrides ? overrides + " session" + (overrides > 1 ? "s" : "") + " changed from the default" : "same as the default"}</div>
           ${overrides ? `<button class="btn ghost small" data-act="resetday">Reset day</button>` : ""}
           <button class="btn ghost small" data-act="copyall">Copy this day to all days</button></div>`;
@@ -798,7 +798,7 @@
   function renderOffDays() {
     const { groups } = personGroups();
     if (!groups.length) {
-      return `<div class="hint">Set who is off on each day of the event (12–30 Nov). A person who is off cannot be assigned or swapped onto that day's schedule; their slot is left empty so you can add a replacement.</div>
+      return `<div class="hint">Set who is off on each day of the event (12–28 Nov). A person who is off cannot be assigned or swapped onto that day's schedule; their slot is left empty so you can add a replacement.</div>
         <div class="card empty">Add people on the Teams tab first, then you can mark off days.</div>`;
     }
     const head = DATES.map(d => `<th class="${d === today ? "today" : ""}" title="${esc(dow(d) + " " + d)}"><small>${dow(d)[0]}</small><br>${Number(d.slice(8))}</th>`).join("");
@@ -818,7 +818,7 @@
         <div class="off-head"><h2>Off <span>days</span></h2></div>
         <div class="off-grid-wrap">
           <table class="off-grid">
-            <caption>Event period · 12–30 November</caption>
+            <caption>Event period · 12–28 November</caption>
             <thead><tr><th class="name">Name</th>${head}</tr></thead>
             <tbody>${body}</tbody>
           </table>
@@ -1076,7 +1076,7 @@
     if (rd) rd.onclick = () => { if (confirm("Put every session on this day back to the default teams? Swaps on this day are cleared too.")) change(() => { delete data.days[ui.day]; for (const k in data.swaps) if (k.startsWith(ui.day + "|")) delete data.swaps[k]; }); };
     const ca = app.querySelector("[data-act=copyall]");
     if (ca) ca.onclick = () => {
-      if (!confirm("Use this day's teams as the default for every day (12–30 Nov)? Changes made on other days are cleared. Swaps stay.")) return;
+      if (!confirm("Use this day's teams as the default for every day (12–28 Nov)? Changes made on other days are cleared. Swaps stay.")) return;
       change(() => {
         const nd = {}; SESS.forEach((_, i) => { const r = resolve(ui.day, i + 1); if (r.team) nd[i + 1] = r.team.id; });
         data.daily = nd; data.days = {};

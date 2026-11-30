@@ -12,7 +12,7 @@
     ["20:00", "20:30"], ["20:45", "21:15"], ["21:30", "22:00"], ["22:15", "22:45"]
   ];
   window.XR_FIRST_DAY = "2026-11-12";
-  window.XR_LAST_DAY = "2026-11-30";
+  window.XR_LAST_DAY = "2026-11-28";
   /* Resolve the team and people for one date + session from the stored data.
      data = { teams:[{id,name,people:[]}], daily:{ "1":teamId,... },
               days:{ "YYYY-MM-DD": { "1": teamId | "" } }, swaps:{ "YYYY-MM-DD|1": [{from,to}] },
