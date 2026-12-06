@@ -13,6 +13,30 @@
   ];
   window.XR_FIRST_DAY = "2026-11-12";
   window.XR_LAST_DAY = "2026-11-28";
+  /* Extra live days outside the 12–28 Nov window (do not fill the gap). */
+  window.XR_EXTRA_DAYS = ["2026-12-06"];
+  window.XR_eventDays = function () {
+    var a = window.XR_FIRST_DAY || "2026-11-12";
+    var b = window.XR_LAST_DAY || "2026-11-28";
+    var out = [];
+    var d = a;
+    while (d <= b) {
+      out.push(d);
+      var dt = new Date(d + "T12:00:00Z");
+      dt.setUTCDate(dt.getUTCDate() + 1);
+      d = dt.toISOString().slice(0, 10);
+    }
+    var extra = window.XR_EXTRA_DAYS || [];
+    for (var i = 0; i < extra.length; i++) {
+      var ymd = extra[i];
+      if (typeof ymd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ymd) && out.indexOf(ymd) < 0) out.push(ymd);
+    }
+    out.sort();
+    return out;
+  };
+  window.XR_inEvent = function (ymd) {
+    return window.XR_eventDays().indexOf(ymd) >= 0;
+  };
   /* Resolve the team and people for one date + session from the stored data.
      data = { teams:[{id,name,people:[]}], daily:{ "1":teamId,... },
               days:{ "YYYY-MM-DD": { "1": teamId | "" } }, swaps:{ "YYYY-MM-DD|1": [{from,to}] },

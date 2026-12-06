@@ -142,6 +142,7 @@
   </div>
   <div id="hint">Tap for fullscreen &amp; sound</div>
   <script src="poster-date.js"></script>
+  <script src="config.js"></script>
 
   <script>
     (function () {
@@ -253,13 +254,15 @@
 
       function riyadhNow() {
         const q = new URLSearchParams(location.search).get("now");
-        if (q && /^\d{1,2}:\d{2}$/.test(q)) return { mins: toMin(q), ymd: "2026-11-15" };
+        const qd = new URLSearchParams(location.search).get("date");
+        const okDate = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd);
+        if (q && /^\d{1,2}:\d{2}$/.test(q)) return { mins: toMin(q), ymd: okDate ? qd : "2026-11-15" };
         const parts = new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit",
           hour: "2-digit", minute: "2-digit", hourCycle: "h23"
         }).formatToParts(new Date());
         const p = {}; parts.forEach(x => p[x.type] = x.value);
-        return { mins: Number(p.hour) * 60 + Number(p.minute), ymd: `${p.year}-${p.month}-${p.day}` };
+        return { mins: Number(p.hour) * 60 + Number(p.minute), ymd: okDate ? qd : `${p.year}-${p.month}-${p.day}` };
       }
 
       function layoutBox() {
@@ -274,11 +277,11 @@
       function updateHighlight() {
         const now = riyadhNow();
         let idx = -1;
-        if (now.ymd >= "2026-11-12" && now.ymd <= "2026-11-28") {
+        if (window.XR_inEvent(now.ymd)) {
           idx = SESSIONS.findIndex(([a, b]) => now.mins >= toMin(a) && now.mins < toMin(b));
         }
         let mode = "now";
-        if (idx < 0 && now.ymd >= "2026-11-12" && now.ymd <= "2026-11-28") {
+        if (idx < 0 && window.XR_inEvent(now.ymd)) {
           idx = SESSIONS.findIndex(([a]) => now.mins < toMin(a));
           mode = "next";
         }
@@ -288,7 +291,7 @@
         // The NOW/NEXT outline was removed; this only clears the layer.
       }
 
-      const inEvent = ymd => ymd >= "2026-11-12" && ymd <= "2026-11-28";
+      const inEvent = ymd => window.XR_inEvent(ymd);
       const pct = (v, total) => (v / total * 100) + "%";
       function place(el, i, x, y, w, h) {
         const [left, top] = pillBox(i);

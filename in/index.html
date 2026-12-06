@@ -669,11 +669,11 @@
       function updateHighlight() {
         const now = riyadhNow();
         let idx = -1;
-        if (now.ymd >= "2026-11-12" && now.ymd <= "2026-11-28") {
+        if (window.XR_inEvent(now.ymd)) {
           idx = SESSIONS.findIndex(([a, b]) => now.mins >= toMin(a) && now.mins < toMin(b));
         }
         let mode = "now";
-        if (idx < 0 && now.ymd >= "2026-11-12" && now.ymd <= "2026-11-28") {
+        if (idx < 0 && window.XR_inEvent(now.ymd)) {
           idx = SESSIONS.findIndex(([a]) => now.mins < toMin(a));
           mode = "next";
         }
@@ -687,7 +687,7 @@
 
 
       // ---- Finished sessions (greyed) and member avatars (test) ----
-      const inEvent = ymd => ymd >= "2026-11-12" && ymd <= "2026-11-28";
+      const inEvent = ymd => window.XR_inEvent(ymd);
       const pct = (v, total) => (v / total * 100) + "%";
       function place(el, i, x, y, w, h) {
         const [left, top] = pillBox(i);

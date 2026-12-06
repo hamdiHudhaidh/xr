@@ -153,8 +153,6 @@
   "use strict";
   const API = window.XR_API;
   const SESS = window.XR_SESSIONS;
-  const FIRST = window.XR_FIRST_DAY || "2026-11-12";
-  const LAST = window.XR_LAST_DAY || "2026-11-28";
   const app = document.getElementById("app");
   const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const dow = ymd => DOW[new Date(ymd + "T12:00:00Z").getUTCDay()];
@@ -197,20 +195,7 @@
     return known;
   }
   function eventDays() {
-    const out = [];
-    let d = FIRST;
-    while (d <= LAST) {
-      out.push(d);
-      const dt = new Date(d + "T12:00:00Z");
-      dt.setUTCDate(dt.getUTCDate() + 1);
-      d = dt.toISOString().slice(0, 10);
-    }
-    return out;
-  }
-  function shiftDay(ymd, delta) {
-    const dt = new Date(ymd + "T12:00:00Z");
-    dt.setUTCDate(dt.getUTCDate() + delta);
-    return dt.toISOString().slice(0, 10);
+    return window.XR_eventDays();
   }
   function fmtLong(ymd) {
     const p = ymd.split("-");
@@ -223,9 +208,17 @@
     return null;
   }
   function clampToEvent(ymd) {
-    if (ymd < FIRST) return FIRST;
-    if (ymd > LAST) return LAST;
-    return ymd;
+    const days = eventDays();
+    if (days.indexOf(ymd) >= 0) return ymd;
+    if (!days.length) return ymd;
+    if (!ymd || ymd < days[0]) return days[0];
+    if (ymd > days[days.length - 1]) return days[days.length - 1];
+    let best = days[0], bestDist = Infinity;
+    for (let i = 0; i < days.length; i++) {
+      const dist = Math.abs(Date.parse(days[i] + "T12:00:00Z") - Date.parse(ymd + "T12:00:00Z"));
+      if (dist < bestDist) { best = days[i]; bestDist = dist; }
+    }
+    return best;
   }
 
   const DAYS = eventDays();
@@ -325,11 +318,12 @@
 
   function render() {
     const sy = window.scrollY;
-    const inRange = FIRST <= selected && selected <= LAST;
+    const dayIdx = DAYS.indexOf(selected);
+    const inRange = dayIdx >= 0;
     const t = dayTotals();
     const isToday = selected === today;
-    const prev = shiftDay(selected, -1);
-    const next = shiftDay(selected, 1);
+    const prev = dayIdx > 0 ? DAYS[dayIdx - 1] : null;
+    const next = (dayIdx >= 0 && dayIdx < DAYS.length - 1) ? DAYS[dayIdx + 1] : null;
     const chips = DAYS.map(d => {
       const on = d === selected ? " on" : "";
       const td = d === today ? " today" : "";
@@ -339,7 +333,7 @@
 
     let body;
     if (!inRange) {
-      body = '<div class="card"><div class="hint">This date is outside the event (' + esc(FIRST) + " – " + esc(LAST) + ").</div></div>";
+      body = '<div class="card"><div class="hint">This date is outside the event.</div></div>';
     } else {
       body =
         '<div class="card day-total" id="dayTotal">' +
@@ -358,23 +352,23 @@
       '<div class="hint">Read-only session numbers for the collector. Switch days to review counts. Nothing is edited here.</div>' +
       '<div class="card day-bar">' +
         '<div class="day-nav">' +
-          '<button type="button" class="nav-btn" id="prevDay" aria-label="Previous day"' + (prev < FIRST ? " disabled" : "") + ">‹</button>" +
+          '<button type="button" class="nav-btn" id="prevDay" aria-label="Previous day"' + (prev ? "" : " disabled") + ">‹</button>" +
           '<div class="day-mid">' +
             '<div class="dow">' + (isToday ? "Today · Asia/Riyadh" : "Asia/Riyadh") + "</div>" +
             '<div class="date">' + esc(fmtLong(selected)) + "</div>" +
             (inRange ? '<div class="sub">' + t.counted + " of " + SESS.length + " sessions counted</div>" : "") +
           "</div>" +
-          '<button type="button" class="nav-btn" id="nextDay" aria-label="Next day"' + (next > LAST ? " disabled" : "") + ">›</button>" +
+          '<button type="button" class="nav-btn" id="nextDay" aria-label="Next day"' + (next ? "" : " disabled") + ">›</button>" +
         "</div>" +
-        '<div class="picker-row"><input type="date" id="datePick" value="' + selected + '" min="' + FIRST + '" max="' + LAST + '" aria-label="Choose a date"></div>' +
+        '<div class="picker-row"><input type="date" id="datePick" value="' + selected + '" min="' + DAYS[0] + '" max="' + DAYS[DAYS.length - 1] + '" aria-label="Choose a date"></div>' +
         '<div class="chips" id="chips">' + chips + "</div>" +
       "</div>" + body;
 
     window.scrollTo(0, sy);
     const prevBtn = document.getElementById("prevDay");
     const nextBtn = document.getElementById("nextDay");
-    if (prevBtn) prevBtn.onclick = () => { if (prev >= FIRST) setDate(prev, true); };
-    if (nextBtn) nextBtn.onclick = () => { if (next <= LAST) setDate(next, true); };
+    if (prevBtn) prevBtn.onclick = () => { if (prev) setDate(prev, true); };
+    if (nextBtn) nextBtn.onclick = () => { if (next) setDate(next, true); };
     const pick = document.getElementById("datePick");
     if (pick) pick.onchange = () => { if (pick.value) setDate(pick.value, true); };
     app.querySelectorAll(".chip").forEach(b => { b.onclick = () => setDate(b.dataset.date, true); });

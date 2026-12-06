@@ -236,12 +236,12 @@
   const COLORS = ["#EAF04A", "#f04a9a", "#5fe0c8", "#ff9f43", "#8ab4ff", "#c58cff", "#7bd389", "#ff6b6b"];
   const app = document.getElementById("app");
 
-  const DATES = [];
-  for (let d = new Date(Date.UTC(2026, 10, 12)); d <= new Date(Date.UTC(2026, 10, 28)); d.setUTCDate(d.getUTCDate() + 1)) {
-    DATES.push(d.toISOString().slice(0, 10));
-  }
+  const DATES = window.XR_eventDays();
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const dow = ymd => DOW[new Date(ymd + "T12:00:00Z").getUTCDay()];
+  const mon = ymd => MON[Number(ymd.slice(5, 7)) - 1];
+  const fmtShort = ymd => dow(ymd) + " " + Number(ymd.slice(8)) + " " + mon(ymd);
   const fmt12 = t => { let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + String(m).padStart(2, "0") + " " + ap; };
   const sessTime = i => fmt12(SESS[i][0]).replace(" PM", "") + "–" + fmt12(SESS[i][1]);
   function todayRiyadh() {
@@ -713,8 +713,8 @@
     const isDef = day === "default";
     const overrides = isDef ? 0 : Object.keys(data.days[day] || {}).length;
     const bar = isDef
-      ? `<div class="bar"><div class="grow">The default team for each session, used on every day from 12 to 28 Nov unless a day is changed.</div></div>`
-      : `<div class="bar"><div class="grow"><b style="color:#fff">${dow(day)} ${Number(day.slice(8))} Nov</b> · ${overrides ? overrides + " session" + (overrides > 1 ? "s" : "") + " changed from the default" : "same as the default"}</div>
+      ? `<div class="bar"><div class="grow">The default team for each session, used on every event day (12–28 Nov, plus 6 Dec) unless a day is changed.</div></div>`
+      : `<div class="bar"><div class="grow"><b style="color:#fff">${fmtShort(day)}</b> · ${overrides ? overrides + " session" + (overrides > 1 ? "s" : "") + " changed from the default" : "same as the default"}</div>
           ${overrides ? `<button class="btn ghost small" data-act="resetday">Reset day</button>` : ""}
           <button class="btn ghost small" data-act="copyall">Copy this day to all days</button></div>`;
     const items = SESS.map((_, i) => {
@@ -798,7 +798,7 @@
   function renderOffDays() {
     const { groups } = personGroups();
     if (!groups.length) {
-      return `<div class="hint">Set who is off on each day of the event (12–28 Nov). A person who is off cannot be assigned or swapped onto that day's schedule; their slot is left empty so you can add a replacement.</div>
+      return `<div class="hint">Set who is off on each day of the event (12–28 Nov, plus 6 Dec). A person who is off cannot be assigned or swapped onto that day's schedule; their slot is left empty so you can add a replacement.</div>
         <div class="card empty">Add people on the Teams tab first, then you can mark off days.</div>`;
     }
     const head = DATES.map(d => `<th class="${d === today ? "today" : ""}" title="${esc(dow(d) + " " + d)}"><small>${dow(d)[0]}</small><br>${Number(d.slice(8))}</th>`).join("");
@@ -807,7 +807,7 @@
       const people = g.people.map(name => {
         const cells = DATES.map(d => {
           const on = (data.offDays[d] || []).includes(name);
-          return `<td class="${d === today ? "today" : ""}"><button type="button" class="off-cell${on ? " on" : ""}" data-act="toggleoff" data-day="${d}" data-name="${esc(name)}" aria-pressed="${on ? "true" : "false"}" title="${esc(name)} · ${dow(d)} ${Number(d.slice(8))} Nov${on ? " · off" : ""}">${on ? "OFF" : ""}</button></td>`;
+          return `<td class="${d === today ? "today" : ""}"><button type="button" class="off-cell${on ? " on" : ""}" data-act="toggleoff" data-day="${d}" data-name="${esc(name)}" aria-pressed="${on ? "true" : "false"}" title="${esc(name)} · ${fmtShort(d)}${on ? " · off" : ""}">${on ? "OFF" : ""}</button></td>`;
         }).join("");
         return `<tr><td class="name">${esc(name)}</td>${cells}</tr>`;
       }).join("");
@@ -818,7 +818,7 @@
         <div class="off-head"><h2>Off <span>days</span></h2></div>
         <div class="off-grid-wrap">
           <table class="off-grid">
-            <caption>Event period · 12–28 November</caption>
+            <caption>Event period · 12–28 November, plus 6 December</caption>
             <thead><tr><th class="name">Name</th>${head}</tr></thead>
             <tbody>${body}</tbody>
           </table>
@@ -905,7 +905,7 @@
     return `<div class="hint">Correct participants and engagement for any day. Facilitators use /clicker to count only today.</div>
       ${strip}
       <div class="nbar">
-        <div class="grow"><b style="color:#fff">${dow(day)} ${Number(day.slice(8))} Nov</b> · ${counted} of ${SESS.length} sessions counted</div>
+        <div class="grow"><b style="color:#fff">${fmtShort(day)}</b> · ${counted} of ${SESS.length} sessions counted</div>
         <input type="date" id="numbersDate" min="${DATES[0]}" max="${DATES[DATES.length - 1]}" value="${day}">
       </div>
       <div class="card day-total" id="dayTotal">
@@ -942,7 +942,7 @@
     const grow = app.querySelector(".nbar .grow");
     if (grow) {
       const counted = SESS.filter((_, i) => numHas(i + 1)).length;
-      grow.innerHTML = `<b style="color:#fff">${dow(ui.numbersDay)} ${Number(ui.numbersDay.slice(8))} Nov</b> · ${counted} of ${SESS.length} sessions counted`;
+      grow.innerHTML = `<b style="color:#fff">${fmtShort(ui.numbersDay)}</b> · ${counted} of ${SESS.length} sessions counted`;
     }
     refreshNumTotals();
   }
@@ -1076,7 +1076,7 @@
     if (rd) rd.onclick = () => { if (confirm("Put every session on this day back to the default teams? Swaps on this day are cleared too.")) change(() => { delete data.days[ui.day]; for (const k in data.swaps) if (k.startsWith(ui.day + "|")) delete data.swaps[k]; }); };
     const ca = app.querySelector("[data-act=copyall]");
     if (ca) ca.onclick = () => {
-      if (!confirm("Use this day's teams as the default for every day (12–28 Nov)? Changes made on other days are cleared. Swaps stay.")) return;
+      if (!confirm("Use this day's teams as the default for every event day (12–28 Nov, plus 6 Dec)? Changes made on other days are cleared. Swaps stay.")) return;
       change(() => {
         const nd = {}; SESS.forEach((_, i) => { const r = resolve(ui.day, i + 1); if (r.team) nd[i + 1] = r.team.id; });
         data.daily = nd; data.days = {};

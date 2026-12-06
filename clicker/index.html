@@ -254,12 +254,13 @@
 
   function fmtLong(ymd) {
     const p = ymd.split("-");
-    return dow(ymd) + " " + Number(p[2]) + " November " + p[0];
+    const mon = ["January","February","March","April","May","June","July","August","September","October","November","December"][Number(p[1]) - 1];
+    return dow(ymd) + " " + Number(p[2]) + " " + mon + " " + p[0];
   }
 
   function render() {
     const sy = window.scrollY;
-    const inRange = (window.XR_FIRST_DAY || "2026-11-12") <= today && today <= (window.XR_LAST_DAY || "2026-11-28");
+    const inRange = window.XR_inEvent(today);
     const t = dayTotals();
     const counted = SESS.filter((_, i) => hasRec(i + 1)).length;
     let body;
